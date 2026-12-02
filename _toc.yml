@@ -11,6 +11,7 @@ parts:
 - caption: Statistics and Analysis
   chapters:
   - file: analysing_tree_sequences
+  - file: ibd
   - file: analysing_trees
   - file: incremental_algorithms
   - file: counting_topologies
