@@ -157,7 +157,8 @@ populations:
 ts.tables.nodes
 ```
 
-Notice that the ``population`` column of the node table now contains values of 0 and 1.
+The ``population`` column of the node table uses 0 for population A and 1 for
+population B.
 If you are working in a Jupyter notebook, you can draw the tree sequence
 with nodes coloured by population label using SVG:
 
@@ -168,9 +169,8 @@ styles = [f".node.p{p} > .sym {{fill: {col} }}" for p, col in colour_map.items()
 ts.draw_svg(style="".join(styles))
 ```
 
-More coalescences are happening in population 1 than population 0.
-This makes sense given that population 1 is specifying more migrants to
-population 0 than vice versa.
+In this example, more coalescences occur in population B (blue) than in
+population A (red).
 
 ### Changing migration rates
 
@@ -179,8 +179,9 @@ To do this, we just need to use the {meth}`msprime.Demography.add_migration_rate
 specifying the populations whose migration rates are to be changed,
 the time of the change and the new migration rate.
 
-For instance, say we wanted to specify that in each generation prior to
-time = 100, 1% of population 0 consisted of migrants from population 1.
+For instance, this event changes the rate from 100 generations ago further
+into the past. In each of those generations, approximately 1% of population A
+consists of migrants from population B.
 
 ```{code-cell} 
 dem.add_migration_rate_change(time=100, rate=0.01, source=0, dest=1)
@@ -369,11 +370,11 @@ dem.add_population(name="B", description="Plotted in blue.",initial_size=500)
 dem.set_migration_rate(source=0, dest=1, rate=0.05)
 dem.set_migration_rate(source=1, dest=0, rate=0.02)
 
-# Bottleneck in Population 0 between 50 - 150 generations ago.
+# Bottleneck in Population A between 50 - 150 generations ago.
 dem.add_population_parameters_change(time=50, initial_size=250, population=0)
 dem.add_population_parameters_change(time=150, initial_size=500, population=0)
 
-# Exponential growth in Population 1 before 100 generations ago.
+# Exponential growth in Population B before 100 generations ago.
 dem.add_population_parameters_change(time=100, growth_rate=0.01, population=1)
 
 # Sort events, since we've added some out of time order.
