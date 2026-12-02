@@ -50,12 +50,18 @@ ts = tables.tree_sequence()
 ```
 
 Before the first tree, every node has a subtree of size one and no parent.
+After that, `parents` carries each tree's parent links into the next update.
+Subtractions follow those links as we remove edges. The next tree's
+`parent_array` already reflects both the removals and the insertions.
+
 At each breakpoint, remove all outgoing edges before adding incoming edges.
 Outgoing edges arrive in decreasing parent time, and incoming edges arrive
 in increasing parent time. The iterator groups each parent's edges together.
-Removing an edge subtracts the child's current subtree size from its parent
-and all ancestors still connected to that parent. Adding an edge propagates
-the same size along the child's new ancestral path.
+Removing edges from the top down detaches a child's full subtree before
+removing edges inside it. We subtract its size from the parent and any
+ancestors still connected to that parent. Inserting edges from the bottom
+up builds a child's subtree before passing its count to its new parent
+and any connected ancestors.
 
 ```{code-cell} ipython3
 def update_ancestors(counts, parents, node, change):
@@ -81,6 +87,8 @@ We can check each count by traversing the matching tree directly. The final
 entry of `tree.parent_array` belongs to the virtual root, so we omit it
 when comparing parent IDs. The incremental iterator reuses its arrays.
 Copy an array if you need to keep it after advancing to the next tree.
+On `[1, 2)`, node `6` has no incident edges and its count has returned to
+one. The traversal skips node `6` and visits isolated sample `3` as a root.
 
 ```{code-cell} ipython3
 for tree, (interval, parents, counts) in zip(ts.trees(), subtree_sizes(ts), strict=True):
