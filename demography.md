@@ -23,6 +23,8 @@ One of the strengths of msprime is that it can be used to specify quite complica
 models of demography and population history with a simple Python API.
 
 ```{code-cell}
+import demesdraw
+import matplotlib.pyplot as plt
 import msprime
 import numpy as np
 ```
@@ -86,8 +88,6 @@ populations, as well as admixture events, divergences and one-off mass migration
 
 ### Constant migration
 
-![constant-migration-diagram](_static/tute-population-structure-1.png)
-
 Migration rates between the populations can be thought as the elements of an
 *N* by *N* numpy array, and are passed to our {class}`msprime.Demography` object individually via the {meth}`msprime.Demography.set_migration_rate`
 method.
@@ -103,8 +103,8 @@ The reason for this (perhaps) counter-intuitive specification of `source` and `d
 ```
 
 For instance, the following migration matrix specifies that in each generation,
-approximately 5% of population 0 consists of migrants from population 1, and
-approximately 2% of population 1 consists of migrants from population 0.
+approximately 5% of population A consists of migrants from population B, and
+approximately 2% of population B consists of migrants from population A.
 
 
 ```{code-cell} 
@@ -124,6 +124,29 @@ ts = msprime.sim_ancestry(
   random_seed=141,
   recombination_rate=1e-7)
 ts
+```
+
+We can plot the same model with DemesDraw. The vertical axis measures time
+before the present, so ancestry runs upward as we follow lineages backwards.
+Arrows point in the forward-time direction. For continuous migration, thin
+arrows appear at illustrative times, with the same width for all rates.
+
+```{code-cell}
+def draw_demography(demography, colours, max_time):
+    _, ax = plt.subplots(figsize=(7, 3), layout="constrained")
+    demesdraw.tubes(
+        demography.to_demes(),
+        ax=ax,
+        colours=colours,
+        max_time=max_time,
+        num_lines_per_migration=2,
+        seed=1,
+    )
+    plt.show()
+
+
+ab_colours = {"A": "red", "B": "blue"}
+draw_demography(dem, ab_colours, max_time=100)
 ```
 
 One consequence of specifying {class}`msprime.Population` objects
@@ -181,12 +204,8 @@ ts
 #### Admixture
 
 It is also easy to specify admixture and divergence events with msprime.
-Suppose we wanted to specify our demography so that 50 generations ago,
-30% of population 0 was a migrant from population 1:
-
-```{todo}
-make a diagram showing this
-```
+Suppose that 50 generations ago, `AdmixedPop` formed from 30% ancestry
+from `AncestralPop0` and 70% from `AncestralPop1`.
 
 We can do this by using the {meth}`msprime.Demography.add_admixture` method on our demography object.
 We must supply a list of ancestral populations participating in the admixture, and a list of the same size specifying the proportions of migrants from each of these populations.
@@ -201,6 +220,14 @@ dem.set_migration_rate(source=1, dest=0, rate=0.02)
 
 # Specify admixture event.
 dem.add_admixture(time=50, derived="AdmixedPop", ancestral=["AncestralPop0", "AncestralPop1"], proportions=[0.3, 0.7]);
+```
+
+```{code-cell}
+draw_demography(
+    dem,
+    {"AncestralPop0": "red", "AncestralPop1": "blue", "AdmixedPop": "green"},
+    max_time=150,
+)
 ```
 
 This simulates a sample where all nodes (ancestral haplotypes) are from the admixed population up until the time of the admixture event, and before this, all nodes are from one of the ancestral populations.
@@ -246,10 +273,6 @@ To read more about the way that msprime treats the life cycle of populations, se
 We can also simulate population divergences with msprime.
 Suppose we want to model a situation where all lineages from multiple populations are migrants from a single ancestral population at a single point in time.
 
-```{todo}
-make a diagram showing this
-```
-
 We'll specify this with the {meth}`msprime.Demography.add_population_split` method.
 We need to know the time of the event, and the IDs or labels of the derived and ancestral populations participating in the divergence event.
 Notice that in this case, we do not need to provide proportions as we did in the case of admixture.
@@ -265,6 +288,10 @@ dem.add_population(name="AncestralPopulation", description="Plotted in green.", 
 # Add the population split.
 dem.add_population_split(time=100, derived=["A","B"], ancestral="AncestralPopulation")
 dem
+```
+
+```{code-cell}
+draw_demography(dem, {**ab_colours, "AncestralPopulation": "green"}, max_time=200)
 ```
 
 Population splits will also modify the state of each of the derived populations,
@@ -297,10 +324,8 @@ You'll need to provide the time of the mass migration in generations,
 the ID of the source and destination populations,
 and a migration proportion.
 
-![](_static/tute-mass-migration.png)
-
 For example, the following specifies that 50 generations ago,
-30% of population 0 was a migrant from population 1.
+30% of the ancestry of population A came from population B.
 
 ```{code-cell} 
 dem = msprime.Demography()
@@ -312,6 +337,10 @@ dem.set_migration_rate(source=1, dest=0, rate=0.02)
 # Add the mass migration.
 dem.add_mass_migration(time=50, source=0, dest=1, proportion=0.3)
 dem
+```
+
+```{code-cell}
+draw_demography(dem, ab_colours, max_time=150)
 ```
 
 Note that these are viewed as backwards-in-time events,
@@ -327,8 +356,6 @@ ts = msprime.sim_ancestry(
 ```
 
 ## Changing population sizes or growth rates
-
-![](_static/tute-parameter-changes.png)
 
 We may wish to specify changes to rates of population growth,
 or sudden changes in population size at a particular time.
@@ -346,7 +373,7 @@ dem.set_migration_rate(source=1, dest=0, rate=0.02)
 dem.add_population_parameters_change(time=50, initial_size=250, population=0)
 dem.add_population_parameters_change(time=150, initial_size=500, population=0)
 
-# Exponential growth in Population 1 starting 50 generations ago.
+# Exponential growth in Population 1 before 100 generations ago.
 dem.add_population_parameters_change(time=100, growth_rate=0.01, population=1)
 
 # Sort events, since we've added some out of time order.
@@ -356,10 +383,26 @@ dem.sort_events()
 ts = msprime.sim_ancestry(samples={"A" : 3, "B" : 3}, demography=dem, sequence_length=1000, random_seed=63461, recombination_rate=1e-7)
 ```
 
+```{code-cell}
+times = np.linspace(0, 200, 401)
+sizes = dem.debug().population_size_trajectory(times)
+_, ax = plt.subplots(figsize=(7, 3), layout="constrained")
+for population in dem.populations:
+    ax.plot(
+        times,
+        sizes[:, population.id],
+        label=population.name,
+        color=ab_colours[population.name],
+    )
+ax.set(xlabel="Time ago (generations)", ylabel="Effective population size")
+ax.legend()
+plt.show()
+```
+
 Note that because ``msprime`` simulates backwards-in-time, parameter changes must be
 interpreted backwards-in-time as well.
-For instance, the ``pop1_growth`` event in the example above
-specifies continual growth in the early history of population 1 up until 100
+For instance, the growth-rate change in the example above
+specifies continual growth in the early history of population B up until 100
 generations in the past.
 
 ## Census events
