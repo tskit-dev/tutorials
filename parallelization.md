@@ -16,7 +16,8 @@ kernelspec:
 
 (sec_parallelization)=
 
-# Parallelization
+# _Parallelization_
+% remove underscores in title when tutorial is complete or near-complete
 
 When performing large calculations it's often useful to split the
 work over multiple processes or threads. The ``tskit`` API can
@@ -91,3 +92,8 @@ already stored on disk, pass its path to each worker and open it there with
 {func}`tskit.load`. Sending the entire tree-sequence object requires
 serializing it and copying those bytes between processes.
 
+:::{todo}
+Add a threading example, such as calculating pairwise statistics between sample
+sets in parallel. Add an example that passes paths to workers and loads tree
+sequences within each worker.
+:::
