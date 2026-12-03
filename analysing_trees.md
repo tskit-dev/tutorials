@@ -421,6 +421,47 @@ this may not correspond always to what we might consider the most parsimonious
 explanation.
 
 
+(sec_trees_internal_samples)=
+
+## Analysing one sampling time at a time
+
+A tree sequence can retain samples from many times, for example when
+a forward simulation records individuals over many generations. An older
+sample may also be an ancestor of a younger sample and so can appear at an
+internal node. Trees may also include ancestry leading to samples from
+other times that have no descendants in the group you are analysing.
+If an analysis needs only one sampling time, simplifying to that group first
+can reduce the number of nodes and edges that a traversal has to visit.
+
+For example, compare mean pairwise branch length using only samples from
+100 generations ago:
+
+```{code-cell} ipython3
+import msprime
+import numpy as np
+
+ts = msprime.sim_ancestry(
+    samples=[msprime.SampleSet(10, time=t) for t in (0, 100, 200)],
+    population_size=1_000,
+    sequence_length=10_000,
+    recombination_rate=1e-8,
+    random_seed=42,
+)
+samples = ts.samples()
+at_time = samples[ts.nodes_time[samples] == 100]
+reduced = ts.simplify(samples=at_time)
+assert np.isclose(
+    ts.diversity(sample_sets=at_time, mode="branch"),
+    reduced.diversity(mode="branch"),
+)
+print(f"Nodes before: {ts.num_nodes}; nodes after: {reduced.num_nodes}")
+```
+
+Use the original tree sequence, or simplify to the union of the required
+sample sets, for an analysis that compares groups across sampling times.
+Simplification can renumber nodes, so the original sample IDs should not
+be used on the resulting tree sequence.
+
 (sec_trees_numba)=
 ## Fast tree-based algorithms using numba
 
