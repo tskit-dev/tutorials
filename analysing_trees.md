@@ -421,6 +421,52 @@ this may not correspond always to what we might consider the most parsimonious
 explanation.
 
 
+(sec_trees_internal_samples)=
+
+## Analysing one sampling time at a time
+
+A tree sequence can retain samples from many times, for example when
+a forward simulation records individuals over many generations. An older
+sample may also be an ancestor of a younger sample and so can appear at an
+internal node. Trees may also include ancestry leading to samples from
+other times that have no descendants in the group you are analysing.
+If an analysis needs only one sampling time, simplifying to that group first
+can reduce the number of nodes and edges that a traversal has to visit.
+
+For example, take two samples from the present, two of their ancestors
+from 100 generations ago, and one shared ancestor from 200 generations
+ago. We can simplify to just the two samples from 100 generations ago and
+compare their branch-mode diversity before and after simplification.
+
+```{code-cell} ipython3
+import numpy as np
+import tskit
+
+tables = tskit.TableCollection(sequence_length=1)
+for time in (0, 0, 100, 100, 200):
+    tables.nodes.add_row(flags=tskit.NODE_IS_SAMPLE, time=time)
+for parent, child in ((2, 0), (3, 1), (4, 2), (4, 3)):
+    tables.edges.add_row(left=0, right=1, parent=parent, child=child)
+tables.sort()
+ts = tables.tree_sequence()
+
+at_time = ts.samples(time=100)
+reduced = ts.simplify(samples=at_time)
+assert np.isclose(
+    ts.diversity(sample_sets=at_time, mode="branch"),
+    reduced.diversity(mode="branch"),
+)
+print(f"Nodes: {ts.num_nodes} before, {reduced.num_nodes} after")
+print(f"Edges: {ts.num_edges} before, {reduced.num_edges} after")
+```
+
+Use the original tree sequence, or simplify to the union of the required
+sample sets, for an analysis that compares groups across sampling times.
+Simplification can renumber nodes, so the original sample IDs should not
+be used on the resulting tree sequence. See {ref}`sec_advanced_simplification_map_nodes`
+for tracking the new IDs.
+
+
 (sec_trees_numba)=
 ## Fast tree-based algorithms using numba
 
