@@ -14,18 +14,6 @@ kernelspec:
 ```{currentmodule} tskit
 ```
 
-```{code-cell} ipython3
-:tags: [remove-cell]
-import msprime
-import numpy as np
-import tskit
-
-def create_notebook_data():
-    pass
-
-# create_notebook_data()  # uncomment to recreate the tree seqs used in this notebook
-```
-
 (sec_parallelization)=
 
 # _Parallelization_
@@ -56,17 +44,56 @@ allowing these calculations to proceed in parallel.
 :::
 
 
+## Running independent simulation replicates
+
+Each worker can simulate a replicate and return a small summary. Assign each
+replicate its own seed before starting the workers, so the same seeds produce
+the same results regardless of which worker runs them.
+
+Save the example as `simulate_replicates.py` and run it with
+`python simulate_replicates.py`. The top-level worker function and the
+`if __name__ == "__main__"` guard let the example run on platforms that
+start each worker in a fresh Python interpreter.
+
+```python
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing
+
+import msprime
+
+
+def simulate(seed):
+    ts = msprime.sim_ancestry(
+        samples=4,
+        ploidy=1,
+        population_size=100,
+        sequence_length=100,
+        recombination_rate=1e-4,
+        random_seed=seed,
+    )
+    return seed, ts.num_trees, ts.first().total_branch_length
+
+
+if __name__ == "__main__":
+    seeds = [41, 42, 43, 44]
+    serial = [simulate(seed) for seed in seeds]
+    with ProcessPoolExecutor(
+        max_workers=2, mp_context=multiprocessing.get_context("spawn")
+    ) as pool:
+        parallel = list(pool.map(simulate, seeds))
+    assert parallel == serial
+    for seed, num_trees, branch_length in parallel:
+        print(seed, num_trees, branch_length)
+```
+
+`pool.map` returns summaries in the order of the input seeds, even if the
+workers finish in a different order. If a large input tree sequence is
+already stored on disk, pass its path to each worker and open it there with
+{func}`tskit.load`. Sending the entire tree-sequence object requires
+serializing it and copying those bytes between processes.
+
 :::{todo}
-This tutorial previously used code with an old interface, and hence has been removed.
-We must recreate an example of parallel processing, giving examples of both
-threads and processes (but see
-[this stackoverflow post](https://stackoverflow.com/questions/47313732/jupyter-notebook-never-finishes-processing-using-multiprocessing-python-3)
-for why it may be difficult to get {mod}`multiprocessing` working in this notebook).
-A reasonable example might be to calculate many pairwise statistics between sample sets
-in parallel.
-
-We should also show how, for large tree sequences that it is better to pass the filenames
-to each subprocess, and load the tree sequence, rather than transferring the entire
-tree sequence (via pickle) to the subprocesses.
+Add a threading example, such as calculating pairwise statistics between sample
+sets in parallel. Add an example that passes paths to workers and loads tree
+sequences within each worker.
 :::
-
