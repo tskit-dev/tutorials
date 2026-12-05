@@ -185,6 +185,27 @@ import tsconvert  # used for reading tree sequences from different formats
 ts = tsconvert.from_newick("(A:6,((B:1,C:1):2,(D:2,E:2):1):3);", span=1000)
 ```
 
+[DendroPy](https://dendropy.org/) can read phylogenetic formats such as NEXUS.
+To bring one of its trees into {program}`tskit`, pass its Newick representation
+to `tsconvert.from_newick()`. Conversely, DendroPy can parse the Newick string
+returned by {meth}`Tree.as_newick`. This exchanges an individual tree's topology
+and branch lengths. Tree sequence metadata and variation are outside the Newick
+representation.
+
+```python
+import dendropy
+import tsconvert
+
+tree = dendropy.Tree.get(data="(A:1,B:1);", schema="newick")
+ts = tsconvert.from_newick(
+    tree.as_string(schema="newick", suppress_rooting=True).strip(), span=1000
+)
+labels = {u: ts.node(u).metadata["name"] for u in ts.samples()}
+back = dendropy.Tree.get(
+    data=ts.first().as_newick(node_labels=labels), schema="newick"
+)
+```
+
 The "succinct tree sequence" format used by {program}`tskit` can also store mutations
 (and optionally a reference genome) along with the tree(s). This results in a
 single unified representation of large genomic datasets, storing trees,
