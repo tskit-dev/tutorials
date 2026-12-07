@@ -152,7 +152,7 @@ at 300 generations ago, there were three extant genomes
 from which the samples inherited, and the inherited segments are
 as listed here.
 Note that this does not mean that "node 2 was laive 300 generations ago"
-(clearly, as node 2 represetns an extant, sampled genome),
+(clearly, as node 2 represents an extant, sampled genome),
 but rather that there are no other ancestral genomes recorded explicitly
 in the tree sequence that lie on the path along
 which node 2 has inherited it's genome.
