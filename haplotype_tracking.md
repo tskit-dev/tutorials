@@ -101,7 +101,7 @@ ts = tskit.load("data/haplotypes1.trees")
 ts.draw_svg(size=(400, 200), y_axis=True, time_scale='rank')
 ```
 
-What we will do is to keep track of ancestrally inherited segments
+We will keep track of ancestrally inherited segments
 as we move back through time, splitting and coalescing these as we go.
 We will maintain the state as a dictionary mapping
 each node ID to a list of segments.
