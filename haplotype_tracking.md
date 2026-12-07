@@ -110,7 +110,7 @@ Well, a node represents an ancestral genome that was present
 at a particular point in time.
 An edge represents a sequence of ancestral genomes along which
 a given segment was inherited.
-(Anoter interpretation would be that an edge represents
+(Another interpretation would be that an edge represents
 a relationship: in other words, merely that a given node inherited
 a given chunk of genome from a given ancestral node,
 but let's go with the more concrete interpretation.)
